@@ -452,8 +452,8 @@ Big thanks to people who helped to develop this library 🎉:
 `Zomono <https://github.com/Zomono>`_,
 `sebmuc99 <https://github.com/sebmuc99>`_,
 `BrianWillows <https://github.com/BrianWillows>`_,
-`ac1982 <https://github.com/ac1982>`_
-
+`ac1982 <https://github.com/ac1982>`_,
+`AntonLydike <https://github.com/AntonLydike>`_
 
 Help other open projects that you use 🚀
 
