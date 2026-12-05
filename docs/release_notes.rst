@@ -1,3 +1,8 @@
+1.17.0
+======
+* Fixed: BaseMailBox.fetch - UID ranges in uid_list now requires bulk=True
+*
+
 1.16.0
 ======
 * Fixed: silent no-op behavior at BaseMailBox.<action> when using iterables. (#274)

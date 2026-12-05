@@ -255,7 +255,9 @@ class BaseMailBox:
         if not isinstance(limit_range, slice):
             raise TypeError(f"slice expected, but received: {type(limit_range).__name__}")
         if uid_list:
-            uids = clean_uids(uid_list)
+            uids = tuple(clean_uids(uid_list))
+            if not bulk and any(':' in i for i in uids):
+                raise ValueError('UID ranges in uid_list require bulk=True')
         else:
             uids = self.uids(criteria, charset, sort)
         uids = tuple((reversed if reverse else iter)(uids))[limit_range]

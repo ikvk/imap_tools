@@ -52,6 +52,11 @@ class MailboxTest(MailboxTestCase):
             nonexistent_msgs2 = tuple(mailbox.fetch(nonexistent_criteria, bulk=True))
             self.assertEqual(len(nonexistent_msgs2), 0)
 
+            # FETCH UID ranges in uid_list require bulk=True
+            with self.assertRaises(ValueError) as ctx:
+                list(mailbox.fetch(uid_list=["1:3"], bulk=False))
+            self.assertIn("require bulk=True", str(ctx.exception))
+
             # NUMBERS
             found_numbers = mailbox.numbers()
             self.assertTrue(bool(found_numbers))
