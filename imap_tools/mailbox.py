@@ -279,23 +279,43 @@ class BaseMailBox:
         check_command_status(result, MailboxExpungeError)
         return result
 
-    def delete(self, uid_list: Union[str, Iterable[str]], chunks: Optional[int] = None) \
+    def delete(self, uid_list: Union[str, Iterable[str]], chunks: Optional[int] = None, *, uid_expunge: bool = False) \
             -> Optional[List[Tuple[tuple, tuple]]]:
         """
         Delete email messages
         Do nothing on empty uid_list
         :param uid_list: UIDs for delete
         :param chunks: Number of UIDs to process at once, to avoid server errors on large set. Proc all at once if None.
+        :param uid_expunge:
+            False - use plain EXPUNGE, removes all "\Deleted" messages in folder, even not in uid_list
+            True - use UID EXPUNGE, removes only uid_list messages in folder. Require UIDPLUS in capabilities (RFC 4315)
         :return: None on empty uid_list, command results otherwise
+        :raises ValueError: if uid_expunge=True and server does not support UIDPLUS
         """
+        if uid_expunge and 'UIDPLUS' not in self.client.capabilities:
+            raise ValueError(
+                'UIDPLUS is required for uid_expunge=True, but the server does not support it. '
+                'Use uid_expunge=False or update the server.'
+            )
+
         cleaned_uid_list = clean_uids(uid_list)
         if not cleaned_uid_list:
             return None
+
         results = []
         for cleaned_uid_list_i in chunked_crop(cleaned_uid_list, chunks):
-            store_result = self.client.uid('STORE', ','.join(cleaned_uid_list_i), '+FLAGS', r'(\Deleted)')
+            uids_str = ','.join(cleaned_uid_list_i)
+            # mark
+            store_result = self.client.uid('STORE', uids_str, '+FLAGS', r'(\Deleted)')
+            # expunge
             check_command_status(store_result, MailboxDeleteError)
-            expunge_result = self.expunge()
+            if uid_expunge:
+                expunge_result = self.client.uid('EXPUNGE', uids_str)
+                # expunge_result = self.client._simple_command('UID', 'EXPUNGE', uids_str)
+                check_command_status(expunge_result, MailboxDeleteError)
+            else:
+                expunge_result = self.expunge()
+            # save result
             results.append((store_result, expunge_result))
         return results
 
