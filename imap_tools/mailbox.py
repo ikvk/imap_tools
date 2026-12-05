@@ -106,6 +106,8 @@ class BaseMailBox:
         if initial_folder is not None:
             self.folder.set(initial_folder)
         self.login_result = login_result
+        # update capabilities, server may have different sets of capabilities before and after authentication
+        getattr(self.client, '_get_capabilities', lambda: None)()
         return self  # return self in favor of context manager
 
     def login_utf8(self: Self, username: str, password: str, initial_folder: Optional[str] = 'INBOX') -> Self:
@@ -118,6 +120,8 @@ class BaseMailBox:
         if initial_folder is not None:
             self.folder.set(initial_folder)
         self.login_result = login_result
+        # update capabilities, server may have different sets of capabilities before and after authentication
+        getattr(self.client, '_get_capabilities', lambda: None)()
         return self
 
     def xoauth2(self: Self, username: str, access_token: str, initial_folder: Optional[str] = 'INBOX') -> Self:
@@ -128,6 +132,8 @@ class BaseMailBox:
         if initial_folder is not None:
             self.folder.set(initial_folder)
         self.login_result = result
+        # update capabilities, server may have different sets of capabilities before and after authentication
+        getattr(self.client, '_get_capabilities', lambda: None)()
         return self
 
     def logout(self) -> tuple:

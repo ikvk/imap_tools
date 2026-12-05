@@ -453,7 +453,8 @@ Big thanks to people who helped to develop this library 🎉:
 `sebmuc99 <https://github.com/sebmuc99>`_,
 `BrianWillows <https://github.com/BrianWillows>`_,
 `ac1982 <https://github.com/ac1982>`_,
-`AntonLydike <https://github.com/AntonLydike>`_
+`AntonLydike <https://github.com/AntonLydike>`_,
+`emailshelp <https://github.com/emailshelp>`_
 
 Help other open projects that you use 🚀
 

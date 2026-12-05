@@ -1,6 +1,7 @@
 1.17.0
 ======
-* Fixed: BaseMailBox.fetch - UID ranges in uid_list now requires bulk=True
+* Fixed: BaseMailBox.fetch - UID ranges in uid_list now requires bulk=True (#277)
+* Changed: BaseMailBox (login, login_utf8, xoauth2) now update capabilities, server may have different sets of capabilities before and after authentication. (#278)
 *
 
 1.16.0
