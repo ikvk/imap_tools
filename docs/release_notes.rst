@@ -7,7 +7,7 @@
     True - use UID EXPUNGE, removes only uid_list messages in folder. Require UIDPLUS in capabilities (RFC 4315)
 * Added: BaseMailBox.move arg uid_expunge - for BaseMailBox.delete in case "client side move" (#278)
 * Changed: MailMessage.headers now are dict again - there was O(n²) bottleneck in LazyHeaders.__init__ for emails with many headers.
-* Fixed: Skip searches when BaseMailBox.fetch receives an empty uid_list
+* Fixed: Skip searches when BaseMailBox.fetch receives an empty uid_list (#276)
 
 1.16.0
 ======
