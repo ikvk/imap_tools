@@ -460,7 +460,8 @@ Big thanks to people who helped to develop this library 🎉:
 `ac1982 <https://github.com/ac1982>`_,
 `AntonLydike <https://github.com/AntonLydike>`_,
 `emailshelp <https://github.com/emailshelp>`_,
-`DrNbnonono <https://github.com/DrNbnonono>`_
+`DrNbnonono <https://github.com/DrNbnonono>`_,
+`fbirds5230 <https://github.com/fbirds5230>`_
 
 Help other open projects that you use 🚀
 
