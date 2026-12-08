@@ -341,7 +341,7 @@ class BaseMailBox:
         return results
 
     def move(self, uid_list: Union[str, Iterable[str]], destination_folder: StrOrBytes, chunks: Optional[int] = None,
-             *, uid_expunge: bool = False) \
+             *, uid_expunge: Optional[bool] = None) \
             -> Optional[List[Tuple[tuple, tuple]]]:
         """
         Move email messages into the specified folder.
@@ -353,13 +353,25 @@ class BaseMailBox:
         :param destination_folder: Folder for move to
         :param chunks: Number of UIDs to process at once, to avoid server errors on large set. Proc all at once if None.
         :param uid_expunge: works for "client side move" only
+            None - use UID EXPUNGE if UIDPLUS in capabilities, plain EXPUNGE otherwise
             False - use plain EXPUNGE, removes all "\Deleted" messages in folder, even not in uid_list
             True - use UID EXPUNGE, removes only uid_list messages in folder. Require UIDPLUS in capabilities (RFC 4315)
         :return: None on empty uid_list, command results otherwise
+        :raises ValueError: if uid_expunge=True, server does not support MOVE and does not support UIDPLUS.
+            Raised before any COPY is sent, so no message is duplicated.
         """
         cleaned_uid_list = clean_uids(uid_list)
         if not cleaned_uid_list:
             return None
+        if 'MOVE' not in self.client.capabilities:
+            has_uidplus = 'UIDPLUS' in self.client.capabilities
+            if uid_expunge is None:
+                uid_expunge = has_uidplus
+            elif uid_expunge and not has_uidplus:
+                raise ValueError(
+                    'UIDPLUS is required for uid_expunge=True, but the server does not support it. '
+                    'Use uid_expunge=False or update the server.'
+                )
         if 'MOVE' in self.client.capabilities:
             # server side move
             results = []

@@ -269,5 +269,99 @@ class IterableArgumentsTest(unittest.TestCase):
         self.assertEqual(fetch.call_args.args[0], ('1', '2'))
 
 
+class _FakeFolderClient:
+    """
+    Minimal in-memory IMAP client for one selected folder (#278).
+    Models only what move()/delete() use: UID COPY, UID STORE +FLAGS, UID EXPUNGE, EXPUNGE.
+    """
+
+    def __init__(self, capabilities):
+        self.capabilities = tuple(capabilities)
+        self.source = {'1': set(), '2': set(), '3': set()}  # uid -> flags
+        self.copied = []
+        self.commands = []
+
+    def uid(self, command, *args):
+        self.commands.append((command,) + args)
+        uids = args[0].split(',')
+        if command == 'COPY':
+            self.copied.extend(uids)
+        elif command == 'STORE':
+            for uid in uids:
+                self.source[uid].add('\\Deleted')
+        elif command == 'EXPUNGE':
+            for uid in uids:
+                if '\\Deleted' in self.source.get(uid, ()):
+                    del self.source[uid]
+        else:
+            raise AssertionError('unexpected UID command: {}'.format(command))
+        return 'OK', [b'done']
+
+    def expunge(self):
+        self.commands.append(('EXPUNGE',))
+        for uid in [u for u, flags in self.source.items() if '\\Deleted' in flags]:
+            del self.source[uid]
+        return 'OK', [None]
+
+
+class MoveFallbackExpungeTest(unittest.TestCase):
+    r"""client side move (no MOVE capability) must not expunge unrelated \Deleted messages (#278)"""
+
+    def _mailbox(self, capabilities):
+        client = _FakeFolderClient(capabilities)
+        with patch.object(MailBox, '_get_mailbox_client', return_value=client):
+            mailbox = MailBox('localhost')
+        # uid 2 was already marked \Deleted by someone else, but not expunged
+        client.source['2'].add('\\Deleted')
+        return mailbox, client
+
+    def test_default_keeps_pre_deleted_message_with_uidplus(self):
+        mailbox, client = self._mailbox(['IMAP4REV1', 'UIDPLUS'])
+        mailbox.move('1', 'Dest')
+        self.assertEqual(client.copied, ['1'])
+        self.assertNotIn('1', client.source)
+        self.assertEqual(client.source['2'], {'\\Deleted'})  # still there, still flagged
+        self.assertIn('3', client.source)
+        self.assertNotIn(('EXPUNGE',), client.commands)
+
+    def test_default_with_chunks_uses_uid_expunge_per_chunk(self):
+        mailbox, client = self._mailbox(['IMAP4REV1', 'UIDPLUS'])
+        client.source['4'] = set()
+        mailbox.move(['1', '3', '4'], 'Dest', chunks=2)
+        self.assertEqual(sorted(client.copied), ['1', '3', '4'])
+        self.assertEqual(sorted(client.source), ['2'])
+        self.assertEqual([c for c in client.commands if c[0] == 'EXPUNGE'], [('EXPUNGE', '1,3'), ('EXPUNGE', '4')])
+
+    def test_default_without_uidplus_falls_back_to_plain_expunge(self):
+        mailbox, client = self._mailbox(['IMAP4REV1'])
+        mailbox.move('1', 'Dest')
+        self.assertIn(('EXPUNGE',), client.commands)
+        self.assertNotIn('2', client.source)  # documented behaviour of plain EXPUNGE
+
+    def test_explicit_false_keeps_old_behaviour(self):
+        mailbox, client = self._mailbox(['IMAP4REV1', 'UIDPLUS'])
+        mailbox.move('1', 'Dest', uid_expunge=False)
+        self.assertIn(('EXPUNGE',), client.commands)
+        self.assertNotIn('2', client.source)
+
+    def test_explicit_true_without_uidplus_raises_before_copy(self):
+        mailbox, client = self._mailbox(['IMAP4REV1'])
+        with self.assertRaises(ValueError):
+            mailbox.move(['1', '3'], 'Dest', chunks=1, uid_expunge=True)
+        self.assertEqual(client.commands, [])  # nothing copied, nothing duplicated
+        self.assertEqual(sorted(client.source), ['1', '2', '3'])
+
+    def test_server_side_move_ignores_uid_expunge(self):
+        mailbox, client = self._mailbox(['IMAP4REV1', 'MOVE'])
+        with patch.object(client, 'uid', return_value=('OK', [b'done'])) as uid:
+            mailbox.move('1', 'Dest', uid_expunge=True)  # no UIDPLUS, but MOVE is used, so no error
+        self.assertEqual(uid.call_args.args[0], 'MOVE')
+
+    def test_empty_uid_list_is_noop(self):
+        mailbox, client = self._mailbox(['IMAP4REV1'])
+        self.assertIsNone(mailbox.move([], 'Dest', uid_expunge=True))
+        self.assertEqual(client.commands, [])
+
+
 if __name__ == "__main__":
     unittest.main()
