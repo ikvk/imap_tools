@@ -5,7 +5,7 @@
 * Added: BaseMailBox.delete arg uid_expunge:
     False - use plain EXPUNGE, removes all "\Deleted" messages in folder, even not in uid_list
     True - use UID EXPUNGE, removes only uid_list messages in folder. Require UIDPLUS in capabilities (RFC 4315)
-*
+* Added: BaseMailBox.move arg uid_expunge - for BaseMailBox.delete in case "client side move"
 
 1.16.0
 ======

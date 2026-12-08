@@ -340,14 +340,21 @@ class BaseMailBox:
             results.append(copy_result)
         return results
 
-    def move(self, uid_list: Union[str, Iterable[str]], destination_folder: StrOrBytes, chunks: Optional[int] = None) \
+    def move(self, uid_list: Union[str, Iterable[str]], destination_folder: StrOrBytes, chunks: Optional[int] = None,
+             *, uid_expunge: bool = False) \
             -> Optional[List[Tuple[tuple, tuple]]]:
         """
         Move email messages into the specified folder.
         Do nothing on empty uid_list.
+        Variants of work:
+            * "server side move" - MOVE imap command, used when MOVE in capabilities.
+            * "client side move" - copy()+delete(), used when MOVE not in capabilities.
         :param uid_list: UIDs for move
         :param destination_folder: Folder for move to
         :param chunks: Number of UIDs to process at once, to avoid server errors on large set. Proc all at once if None.
+        :param uid_expunge: works for "client side move" only
+            False - use plain EXPUNGE, removes all "\Deleted" messages in folder, even not in uid_list
+            True - use UID EXPUNGE, removes only uid_list messages in folder. Require UIDPLUS in capabilities (RFC 4315)
         :return: None on empty uid_list, command results otherwise
         """
         cleaned_uid_list = clean_uids(uid_list)
@@ -367,7 +374,7 @@ class BaseMailBox:
             results = []
             for cleaned_uid_list_i in chunked_crop(cleaned_uid_list, chunks):
                 copy_result = self.copy(cleaned_uid_list_i, destination_folder)
-                delete_result = self.delete(cleaned_uid_list_i)
+                delete_result = self.delete(cleaned_uid_list_i, uid_expunge=uid_expunge)
                 results.append((copy_result, delete_result))
             return results
 
