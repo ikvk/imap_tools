@@ -356,6 +356,7 @@ class BaseMailBox:
             False - use plain EXPUNGE, removes all "\Deleted" messages in folder, even not in uid_list
             True - use UID EXPUNGE, removes only uid_list messages in folder. Require UIDPLUS in capabilities (RFC 4315)
         :return: None on empty uid_list, command results otherwise
+        :raises ValueError: if uid_expunge=True and server does not support UIDPLUS
         """
         cleaned_uid_list = clean_uids(uid_list)
         if not cleaned_uid_list:
@@ -371,6 +372,11 @@ class BaseMailBox:
             return results
         else:
             # client side move
+            if uid_expunge and 'UIDPLUS' not in self.client.capabilities:  # avoid .copy() before raise
+                raise ValueError(
+                    'UIDPLUS is required for uid_expunge=True, but the server does not support it. '
+                    'Use uid_expunge=False or update the server.'
+                )
             results = []
             for cleaned_uid_list_i in chunked_crop(cleaned_uid_list, chunks):
                 copy_result = self.copy(cleaned_uid_list_i, destination_folder)

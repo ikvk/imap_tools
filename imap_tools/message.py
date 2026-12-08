@@ -3,72 +3,14 @@ import datetime
 import email
 import imaplib
 import re
-from collections.abc import Mapping
 from email.header import decode_header
 from email.message import Message, _parseparam  # noqa
 from functools import cached_property
 from itertools import chain
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from .consts import CODECS_OFFICIAL_REPLACEMENT_CHAR, UID_PATTERN
 from .utils import EmailAddress, decode_value, parse_email_addresses, parse_email_date, replace_html_ct_charset
-
-
-class LazyHeaders(Mapping):
-    """Lazy dict-like mapping, it fetches header values when accessed only."""
-
-    def __init__(self, email_obj: Message):
-        self._email_obj = email_obj
-        self._cache = {}
-        # all keys in lowercase
-        self._keys = []
-        for k, v in getattr(self._email_obj, '_headers', ()):
-            key_lower = k.lower()
-            if key_lower not in self._keys:
-                self._keys.append(key_lower)
-
-    def __getitem__(self, key: str):
-        key_lower = key.lower()
-        if key_lower not in self._keys:
-            raise KeyError(key)
-        if key_lower not in self._cache:
-            val_list = []
-            for k, v in getattr(self._email_obj, '_headers', ()):
-                if k.lower() == key_lower:
-                    val_list.append(v)
-            self._cache[key_lower] = tuple(val_list)
-        return self._cache[key_lower]
-
-    def get(self, key, default=None):
-        try:
-            return self[key]
-        except KeyError:
-            return default
-
-    def __contains__(self, key: str):
-        key_lower = key.lower()
-        if key_lower in self._cache:
-            return True
-        return key_lower in self._keys
-
-    def __iter__(self):
-        return iter(self._keys)
-
-    def __len__(self):
-        return len(self._keys)
-
-    def keys(self):
-        return list(self._keys)
-
-    def values(self):
-        return [self[key] for key in self._keys]
-
-    def items(self):
-        return [(key, self[key]) for key in self._keys]
-
-    def __repr__(self):
-        items = ', '.join(f"{k!r}: {v!r}" for k, v in self.items())
-        return f'{{{items}}}'
 
 
 class MailMessage:
@@ -239,14 +181,17 @@ class MailMessage:
         return ''.join(results)
 
     @cached_property
-    def headers(self) -> LazyHeaders:
+    def headers(self) -> Dict[str, Tuple[str, ...]]:
         """
-        Message headers mapping
-        All keys are in lower register - email headers are NOT case-sensitive.
+        Message headers.
+        All keys in result dict are in lower register (email headers are NOT case-sensitive).
         Headers not decoding by design:
         most of the time custom headers don't need this, typical header decoded at his properties.
         """
-        return LazyHeaders(self.obj)
+        result = {}
+        for key, val in getattr(self.obj, '_headers', ()):
+            result.setdefault(key.lower(), []).append(val)
+        return {k: tuple(v) for k, v in result.items()}
 
     @cached_property
     def attachments(self) -> List['MailAttachment']:

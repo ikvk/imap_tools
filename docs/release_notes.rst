@@ -2,10 +2,11 @@
 ======
 * Fixed: BaseMailBox.fetch - UID ranges in uid_list now requires bulk=True (#277)
 * Changed: BaseMailBox (login, login_utf8, xoauth2) now update capabilities, server may have different sets of capabilities before and after authentication. (#278)
-* Added: BaseMailBox.delete arg uid_expunge:
+* Added: BaseMailBox.delete arg uid_expunge: (#278)
     False - use plain EXPUNGE, removes all "\Deleted" messages in folder, even not in uid_list
     True - use UID EXPUNGE, removes only uid_list messages in folder. Require UIDPLUS in capabilities (RFC 4315)
-* Added: BaseMailBox.move arg uid_expunge - for BaseMailBox.delete in case "client side move"
+* Added: BaseMailBox.move arg uid_expunge - for BaseMailBox.delete in case "client side move" (#278)
+* Changed: MailMessage.headers now are dict again - there was O(n²) bottleneck in LazyHeaders.__init__ for emails with many headers.
 
 1.16.0
 ======

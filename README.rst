@@ -250,6 +250,11 @@ For actions with large number of messages IMAP command may be too large and will
 * Use ``chunks`` arg at ``copy,move,delete,flag`` to specify number of UIDs to process at one IMAP command
 * Use ``limit`` arg at ``fetch`` to limit the number of messages returned
 
+``move`` and ``delete`` has ``uid_expunge`` = False arg:
+
+* False - use plain EXPUNGE, removes all "\Deleted" messages in folder, even not in uid_list
+* True - use UID EXPUNGE, removes only uid_list messages in folder. Require UIDPLUS in capabilities (RFC 4315)
+
 .. code-block:: python
 
     with MailBox('imap.mail.com').login('test@mail.com', 'pwd', initial_folder='INBOX') as mailbox:
@@ -454,7 +459,8 @@ Big thanks to people who helped to develop this library 🎉:
 `BrianWillows <https://github.com/BrianWillows>`_,
 `ac1982 <https://github.com/ac1982>`_,
 `AntonLydike <https://github.com/AntonLydike>`_,
-`emailshelp <https://github.com/emailshelp>`_
+`emailshelp <https://github.com/emailshelp>`_,
+`DrNbnonono <https://github.com/DrNbnonono>`_
 
 Help other open projects that you use 🚀
 
