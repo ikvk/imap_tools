@@ -1,8 +1,3 @@
-.. http://docutils.sourceforge.net/docs/user/rst/quickref.html
-
-.. |nbsp| unicode:: 0xA0
-   :trim:
-
 imap_tools 📧
 ========================================================================================================================
 
@@ -33,7 +28,7 @@ Repo mirror      https://gitflic.ru/project/ikvk/imap-tools
 
 ⚙️ Installation
 ------------------------------------------------------------------------------------------------------------------------
-::
+.. code:: bash
 
     $ pip install imap-tools
 
@@ -46,7 +41,7 @@ Repo mirror      https://gitflic.ru/project/ikvk/imap-tools
 Docs for ``imap_tools`` are at: *this page*, docstrings,
 `examples <https://github.com/ikvk/imap_tools/tree/master/examples>`_, issues, pull requests, source, stackoverflow.com
 
-.. code-block:: python
+.. code:: python
 
     from imap_tools import MailBox, AND
 
@@ -55,7 +50,7 @@ Docs for ``imap_tools`` are at: *this page*, docstrings,
         for msg in mailbox.fetch():
             print(msg.date, msg.subject, len(msg.text or msg.html))
 
-`Description of basic example^, that you should to read <https://github.com/ikvk/imap_tools/blob/master/examples/basic.py>`_.
+`Description of basic example above, that you should to read <https://github.com/ikvk/imap_tools/blob/master/examples/basic.py>`_.
 
 ``MailBox, MailBoxStartTls, MailBoxUnencrypted`` - for create mailbox client. `STARTTLS example <https://github.com/ikvk/imap_tools/blob/master/examples/starttls.py>`_.
 
@@ -102,7 +97,7 @@ Email has 2 basic body variants: text and html. Sender can choose to include: on
 
 MailMessage and MailAttachment public attributes are cached by functools.cached_property
 
-.. code-block:: python
+.. code:: python
 
     for msg in mailbox.fetch():  # generator: imap_tools.MailMessage
         msg.uid          # str | None: '123'
@@ -145,7 +140,7 @@ MailMessage and MailAttachment public attributes are cached by functools.cached_
 
 The ``criteria`` argument is used at ``fetch, uids, numbers`` methods of MailBox. Criteria can be of three types:
 
-.. code-block:: python
+.. code:: python
 
     from imap_tools import AND
 
@@ -155,7 +150,7 @@ The ``criteria`` argument is used at ``fetch, uids, numbers`` methods of MailBox
 
 Use ``charset`` argument for encode criteria to the desired encoding. If criteria is bytes - encoding will be ignored.
 
-.. code-block:: python
+.. code:: python
 
     mailbox.uids(A(subject='жёлтый'), charset='utf8')
 
@@ -174,7 +169,7 @@ UidRange  U      UID range value for search by uid key      start: str, end: str
 
 A few examples below. See `detailed query examples <https://github.com/ikvk/imap_tools/blob/master/examples/search.py>`_.
 
-.. code-block:: python
+.. code:: python
 
     from imap_tools import A, AND, OR, NOT
 
@@ -250,12 +245,12 @@ For actions with large number of messages IMAP command may be too large and will
 * Use ``chunks`` arg at ``copy,move,delete,flag`` to specify number of UIDs to process at one IMAP command
 * Use ``limit`` arg at ``fetch`` to limit the number of messages returned
 
-``move`` and ``delete`` has ``uid_expunge`` = False arg:
+Methods ``move`` and ``delete`` has ``uid_expunge`` arg, False by default:
 
-* False - use plain EXPUNGE, removes all "\Deleted" messages in folder, even not in uid_list
+* False - use plain EXPUNGE, removes all "\\Deleted" messages in folder, even not in uid_list
 * True - use UID EXPUNGE, removes only uid_list messages in folder. Require UIDPLUS in capabilities (RFC 4315)
 
-.. code-block:: python
+.. code:: python
 
     with MailBox('imap.mail.com').login('test@mail.com', 'pwd', initial_folder='INBOX') as mailbox:
 
@@ -282,7 +277,7 @@ For actions with large number of messages IMAP command may be too large and will
 
 BaseMailBox ``login,xoauth2`` arg ``initial_folder`` is "INBOX" by default, use None for not set folder on login.
 
-.. code-block:: python
+.. code:: python
 
     with MailBox('imap.mail.com').login('test@mail.com', 'pwd') as mailbox:
 
@@ -327,12 +322,12 @@ IDLE logic are in ``mailbox.idle`` manager, its methods are in the table below:
 Method   Description                                                                    Arguments
 ======== ============================================================================== ================================
 start    Switch on mailbox IDLE mode
-poll     Poll for IDLE responses                                                        timeout: |nbsp| Optional[float]
+poll     Poll for IDLE responses                                                        timeout: Optional[float]
 stop     Switch off mailbox IDLE mode
-wait     Switch on IDLE, poll responses, switch off IDLE on response, return responses  timeout: |nbsp| Optional[float]
+wait     Switch on IDLE, poll responses, switch off IDLE on response, return responses  timeout: Optional[float]
 ======== ============================================================================== ================================
 
-.. code-block:: python
+.. code:: python
 
     from imap_tools import MailBox, A
 

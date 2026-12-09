@@ -34,7 +34,7 @@ from .message import MailAttachment, MailMessage
 from .query import AND, NOT, OR, A, H, Header, N, O, U, UidRange
 from .utils import EmailAddress
 
-__version__ = '1.17.0'
+__version__ = '1.17.2'
 
 __all__ = [
     'A', 'AND', 'BaseMailBox', 'EmailAddress', 'FolderInfo', 'H', 'Header', 'ImapToolsError', 'MailAttachment',
