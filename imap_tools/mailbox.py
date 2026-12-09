@@ -282,7 +282,7 @@ class BaseMailBox:
 
     def delete(self, uid_list: Union[str, Iterable[str]], chunks: Optional[int] = None, *, uid_expunge: bool = False) \
             -> Optional[List[Tuple[tuple, tuple]]]:
-        """
+        r"""
         Delete email messages
         Do nothing on empty uid_list
         :param uid_list: UIDs for delete
@@ -344,7 +344,7 @@ class BaseMailBox:
     def move(self, uid_list: Union[str, Iterable[str]], destination_folder: StrOrBytes, chunks: Optional[int] = None,
              *, uid_expunge: bool = False) \
             -> Optional[List[Tuple[tuple, tuple]]]:
-        """
+        r"""
         Move email messages into the specified folder.
         Do nothing on empty uid_list.
         Variants of work:
