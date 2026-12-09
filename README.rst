@@ -71,7 +71,7 @@ Docs for ``imap_tools`` are at: *this page*, docstrings,
 * *headers_only* = False, get only email headers (without text, html, attachments)
 * *bulk* = False, False - fetch each message separately per N commands - low memory consumption, slow; True - fetch all messages per 1 command - high memory consumption, fast; int - fetch all messages by bulks of the specified size, for 20 messages and bulk=5 -> 4 IMAP commands
 * *sort* = None, criteria for sort messages on server, use SortCriteria constants. Charset arg is important for sort
-* *uid_list* = None, UIDs for fetch. If not None: (criteria, charset, sort) will be ignored, SEARCH will not be used. An empty iterable fetches no messages.
+* *uid_list* = None, UIDs for fetch. If not None: (criteria, charset, sort) will be ignored, SEARCH will not be used. An empty iterable fetches no messages. UID ranges in uid_list require bulk=True.
 
 ``BaseMailBox.uids`` - search mailbox for matching message uids in current folder, returns List[str], args:
 
@@ -249,6 +249,11 @@ For actions with large number of messages IMAP command may be too large and will
 
 * Use ``chunks`` arg at ``copy,move,delete,flag`` to specify number of UIDs to process at one IMAP command
 * Use ``limit`` arg at ``fetch`` to limit the number of messages returned
+
+``move`` and ``delete`` has ``uid_expunge`` = False arg:
+
+* False - use plain EXPUNGE, removes all "\Deleted" messages in folder, even not in uid_list
+* True - use UID EXPUNGE, removes only uid_list messages in folder. Require UIDPLUS in capabilities (RFC 4315)
 
 .. code-block:: python
 
@@ -452,8 +457,11 @@ Big thanks to people who helped to develop this library 🎉:
 `Zomono <https://github.com/Zomono>`_,
 `sebmuc99 <https://github.com/sebmuc99>`_,
 `BrianWillows <https://github.com/BrianWillows>`_,
-`ac1982 <https://github.com/ac1982>`_
-
+`ac1982 <https://github.com/ac1982>`_,
+`AntonLydike <https://github.com/AntonLydike>`_,
+`emailshelp <https://github.com/emailshelp>`_,
+`DrNbnonono <https://github.com/DrNbnonono>`_,
+`fbirds5230 <https://github.com/fbirds5230>`_
 
 Help other open projects that you use 🚀
 

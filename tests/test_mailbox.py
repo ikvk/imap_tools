@@ -27,6 +27,8 @@ class MailboxTest(MailboxTestCase):
 
     def test_action(self):
         for mailbox in self.mailbox_set.values():
+            print(mailbox.mailbox_name)
+
             mailbox.folder.set(mailbox.folder_test_base)
 
             # SORT
@@ -51,6 +53,11 @@ class MailboxTest(MailboxTestCase):
             self.assertEqual(len(nonexistent_msgs1), 0)
             nonexistent_msgs2 = tuple(mailbox.fetch(nonexistent_criteria, bulk=True))
             self.assertEqual(len(nonexistent_msgs2), 0)
+
+            # FETCH UID ranges in uid_list require bulk=True
+            with self.assertRaises(ValueError) as ctx:
+                list(mailbox.fetch(uid_list=["1:3"], bulk=False))
+            self.assertIn("require bulk=True", str(ctx.exception))
 
             # NUMBERS
             found_numbers = mailbox.numbers()
@@ -117,6 +124,30 @@ class MailboxTest(MailboxTestCase):
             mailbox.folder.set(mailbox.folder_test_temp2)
             mailbox.delete(mailbox.uids())
             self.assertEqual(len(list(mailbox.numbers())), 0)
+
+            # DELETE with uid_expunge=True
+            if mailbox.mailbox_name == 'ZIMBRA':  # UIDPLUS may not work silently
+                mailbox.folder.set(mailbox.folder_test_base)
+                base_uids = mailbox.uids()[:3]
+                self.assertEqual(len(base_uids), 3)
+                mailbox.copy(base_uids, mailbox.folder_test_temp2)
+                mailbox.folder.set(mailbox.folder_test_temp2)
+                temp_uids = mailbox.uids()
+                t_target, t_pre_deleted, t_untouched = temp_uids[0], temp_uids[1], temp_uids[2]
+                # mark as \Deleted, not del
+                mailbox.client.uid('STORE', t_pre_deleted, '+FLAGS', r'(\Deleted)')
+                # del 1 msg
+                mailbox.delete(t_target, uid_expunge=True)
+                # check
+                remaining_uids = mailbox.uids()
+                # target must be del
+                self.assertNotIn(t_target, remaining_uids)
+                # pre_deleted must remain
+                self.assertIn(t_pre_deleted, remaining_uids)
+                # untouched must remain
+                self.assertIn(t_untouched, remaining_uids)
+                # cleanup
+                mailbox.delete(remaining_uids, uid_expunge=False)
 
             # COPY chunks
             mailbox.folder.set(mailbox.folder_test_base)

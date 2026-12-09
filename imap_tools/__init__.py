@@ -30,11 +30,11 @@ from .errors import (
 )
 from .folder import FolderInfo, MailBoxFolderManager
 from .mailbox import BaseMailBox, MailBox, MailBoxStartTls, MailBoxUnencrypted
-from .message import LazyHeaders, MailAttachment, MailMessage
+from .message import MailAttachment, MailMessage
 from .query import AND, NOT, OR, A, H, Header, N, O, U, UidRange
 from .utils import EmailAddress
 
-__version__ = '1.16.0'
+__version__ = '1.17.0'
 
 __all__ = [
     'A', 'AND', 'BaseMailBox', 'EmailAddress', 'FolderInfo', 'H', 'Header', 'ImapToolsError', 'MailAttachment',
@@ -44,5 +44,5 @@ __all__ = [
     'MailboxFolderDeleteError', 'MailboxFolderRenameError', 'MailboxFolderSelectError', 'MailboxFolderStatusError',
     'MailboxFolderStatusValueError', 'MailboxFolderSubscribeError', 'MailboxLoginError', 'MailboxLogoutError',
     'MailboxMoveError', 'MailboxNumbersError', 'MailboxStarttlsError', 'MailboxTaggedResponseError', 'MailboxUidsError',
-    'N', 'NOT', 'O', 'OR', 'SortCriteria', 'U', 'UidRange', 'UnexpectedCommandStatusError', '__version__', 'LazyHeaders'
+    'N', 'NOT', 'O', 'OR', 'SortCriteria', 'U', 'UidRange', 'UnexpectedCommandStatusError', '__version__'
 ]
