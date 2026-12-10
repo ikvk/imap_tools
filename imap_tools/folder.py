@@ -16,6 +16,13 @@ from .imap_utf7 import utf7_decode
 from .utils import StrOrBytes, check_command_status, encode_folder, pairs_to_dict
 
 
+def _unquote(value: str) -> str:
+    r"""Unquote IMAP quoted string: "a\\b \"c\"" -> a\b "c". Other values are returned as is."""
+    if len(value) >= 2 and value.startswith('"') and value.endswith('"'):
+        return re.sub(r'\\(.)', r'\1', value[1:-1])
+    return value
+
+
 class FolderInfo:
     """
     Mailbox folder info
@@ -148,9 +155,7 @@ class MailBoxFolderManager:
                 if not folder_match:
                     continue
                 folder_dict = folder_match.groupdict()
-                name = folder_dict['name']
-                if name.startswith('"') and name.endswith('"'):
-                    name = name[1:-1]
+                name = _unquote(folder_dict['name'])
             elif type(folder_item) is tuple:
                 # when name has " or \ chars
                 folder_match = re.search(folder_item_re, utf7_decode(folder_item[0]))
@@ -161,8 +166,8 @@ class MailBoxFolderManager:
             else:
                 continue
             result.append(FolderInfo(
-                name=name.replace('\\"', '"'),
-                delim=folder_dict['delim'].replace('"', ''),
+                name=name,
+                delim=_unquote(folder_dict['delim']),
                 flags=tuple(folder_dict['flags'].split())  # noqa
             ))
         return result
