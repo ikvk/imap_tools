@@ -326,5 +326,53 @@ class IterableArgumentsTest(unittest.TestCase):
         self.assertEqual(fetch.call_args.args[0], ('1', '2'))
 
 
+class FetchResponseSplitTest(unittest.TestCase):
+    """
+    FETCH response data must be split per message:
+    unsolicited FETCH responses (flag changes by another client) must not create messages or add flags,
+    and bulk fetch must keep the requested (sorted) order, servers answer in mailbox order.
+    """
+
+    def setUp(self):
+        self.client = MagicMock(spec=imaplib.IMAP4)
+        self.client.capabilities = ()
+        self.client.uid.side_effect = self._uid_response
+        with patch.object(MailBox, '_get_mailbox_client', return_value=self.client):
+            self.mailbox = MailBox('localhost')
+
+    def _uid_response(self, command, *args):
+        if command == 'SORT':
+            return 'OK', [b'3 1 2']
+        self.assertEqual(command, 'fetch')
+        data = [b'9 (FLAGS (\\Seen))']  # unsolicited, message 9 is not requested
+        for uid in sorted(args[0].split(','), key=int):  # mailbox order
+            data.extend([(f'{uid} (UID {uid} FLAGS () BODY[] {{{len(TEST_MESSAGE_DATA)}}}'.encode(),
+                          TEST_MESSAGE_DATA), b')'])
+        return 'OK', data
+
+    def test_unsolicited_fetch_is_ignored(self):
+        for bulk in (False, True, 2):
+            with self.subTest(bulk=bulk):
+                messages = list(self.mailbox.fetch(uid_list=['1', '2', '3'], bulk=bulk))
+                self.assertEqual([(i.uid, i.flags) for i in messages], [('1', ()), ('2', ()), ('3', ())])
+
+    def test_flags_update_of_fetched_message_is_kept(self):
+        self.client.uid.side_effect = lambda command, *args: ('OK', [
+            (f'7 (UID 1 BODY[] {{{len(TEST_MESSAGE_DATA)}}}'.encode(), TEST_MESSAGE_DATA), b')',
+            b'7 (FLAGS (\\Seen))',  # some servers report flags set by the fetch separately
+        ])
+        for bulk in (False, True):
+            with self.subTest(bulk=bulk):
+                messages = list(self.mailbox.fetch(uid_list=['1'], bulk=bulk))
+                self.assertEqual([(i.uid, i.flags) for i in messages], [('1', ('\\Seen',))])
+
+    def test_bulk_keeps_requested_order(self):
+        for bulk in (False, True, 2):
+            for reverse, expected in ((False, ['3', '1', '2']), (True, ['2', '1', '3'])):
+                with self.subTest(bulk=bulk, reverse=reverse):
+                    messages = self.mailbox.fetch(sort=SortCriteria.DATE_ASC, bulk=bulk, reverse=reverse)
+                    self.assertEqual([i.uid for i in messages], expected)
+
+
 if __name__ == "__main__":
     unittest.main()
