@@ -27,7 +27,6 @@ from .utils import (
     StrOrBytes,
     check_command_status,
     check_timeout_arg_support,
-    chunked,
     chunked_crop,
     clean_flags,
     clean_uids,
@@ -59,6 +58,44 @@ def _create_imap4_ssl_client(
         return imaplib.IMAP4_SSL(host, port, keyfile, certfile, ssl_context, timeout)  # noqa
     else:
         return imaplib.IMAP4_SSL(host, port, ssl_context=ssl_context, timeout=timeout)
+
+
+def _split_fetch_data(fetch_data: list) -> List[list]:
+    """
+    Split FETCH response data into parts of separate messages
+    Responses without message data are skipped (e.g. flag changes made by another client, RFC 3501 7.4.2),
+    except flag updates of the fetched messages
+    Example: [b'4 (FLAGS ())', (b'1 (UID 1 BODY[] {3}', b'abc'), b')'] -> [[(b'1 (UID 1 BODY[] {3}', b'abc'), b')']]
+    """
+    messages = []  # [(message sequence number, message response items)]
+    for item in fetch_data:
+        if item is None:
+            continue
+        # "<n> (" - start of response (tuple - with literal), otherwise - continuation of the previous response
+        start = re.match(rb'(\d+) \(', item[0] if type(item) is tuple else item)
+        if start:
+            messages.append((start.group(1), [item]))
+        elif messages:
+            messages[-1][1].append(item)
+    result = []
+    by_seq = {}
+    for seq, items in messages:
+        if type(items[0]) is tuple or b'BODY[' in items[0].upper():
+            result.append(items)
+            by_seq[seq] = items
+        elif seq in by_seq:
+            # flags update of the fetched message in separate response (e.g. \Seen set by this fetch)
+            by_seq[seq].extend(items)
+    return result
+
+
+def _fetch_data_uid(message_data: list) -> Optional[str]:
+    """UID from message FETCH response data (UID may be before or after the literal)"""
+    for item in message_data:
+        uid_match = re.search(UID_PATTERN, (item[0] if type(item) is tuple else item).decode(errors='ignore'))
+        if uid_match:
+            return uid_match.group('uid')
+    return None
 
 
 class BaseMailBox:
@@ -203,7 +240,7 @@ class BaseMailBox:
             check_command_status(fetch_result, MailboxFetchError)
             if not fetch_result[1] or fetch_result[1][0] is None:
                 continue
-            yield fetch_result[1]
+            yield from _split_fetch_data(fetch_result[1])
 
     def _fetch_in_bulk(self, uid_list: Sequence[str], message_parts: str, reverse: bool, bulk: int) \
             -> Iterator[list]:
@@ -222,8 +259,14 @@ class BaseMailBox:
             check_command_status(fetch_result, MailboxFetchError)
             if not fetch_result[1] or fetch_result[1][0] is None:
                 return
-            for built_fetch_item in chunked((reversed if reverse else iter)(fetch_result[1]), 2):
-                yield built_fetch_item
+            messages = _split_fetch_data(fetch_result[1])
+            if all(i.isdigit() for i in uid_list_i):
+                # server returns messages in mailbox order, restore the requested order (sort, reverse)
+                uid_positions = {uid: pos for pos, uid in enumerate(uid_list_i)}
+                messages.sort(key=lambda m: uid_positions.get(_fetch_data_uid(m), len(uid_positions)))
+            elif reverse:
+                messages.reverse()
+            yield from messages
 
     def fetch(self,
               criteria: Criteria = 'ALL',
