@@ -1,8 +1,12 @@
+import imaplib
 import unittest
+from unittest.mock import MagicMock, patch
 
 from imap_tools.consts import PYTHON_VERSION_MINOR
 from tests.utils import MailboxTestCase, TEST_MAILBOX_NAME_SET, get_test_mailbox
 from imap_tools.errors import MailboxFolderSelectError
+from imap_tools.folder import FolderInfo
+from imap_tools.mailbox import MailBox
 
 
 class FoldersTest(MailboxTestCase):
@@ -78,6 +82,41 @@ class FoldersTest(MailboxTestCase):
                 #   Folder does not exist or server encountered an error']
                 with self.assertRaises(MailboxFolderSelectError):
                     mailbox.folder.set('__nonexistent_folder__')
+
+
+class FolderListParseTest(unittest.TestCase):
+    """Quoted folder names from LIST must be unquoted per RFC 3501"""
+
+    def _list(self, data):
+        client = MagicMock(spec=imaplib.IMAP4)
+        client._simple_command.return_value = ('OK', [b'Success'])
+        client._untagged_response.return_value = ('OK', data)
+        with patch.object(MailBox, '_get_mailbox_client', return_value=client):
+            return MailBox('localhost').folder.list()
+
+    def test_quoted_names_with_escapes(self):
+        self.assertEqual(
+            self._list([
+                b'(\\HasNoChildren) "." "a\\\\b"',
+                b'(\\HasNoChildren) "." "q\\"\\\\"',
+                b'(\\HasNoChildren) "." "c\\\\\\"d"',
+                b'(\\HasNoChildren) "\\\\" "x"',
+                b'(\\HasNoChildren) "/" INBOX',
+            ]),
+            [
+                FolderInfo(name='a\\b', delim='.', flags=('\\HasNoChildren',)),
+                FolderInfo(name='q"\\', delim='.', flags=('\\HasNoChildren',)),
+                FolderInfo(name='c\\"d', delim='.', flags=('\\HasNoChildren',)),
+                FolderInfo(name='x', delim='\\', flags=('\\HasNoChildren',)),
+                FolderInfo(name='INBOX', delim='/', flags=('\\HasNoChildren',)),
+            ]
+        )
+
+    def test_literal_name_is_not_unescaped(self):
+        self.assertEqual(
+            self._list([(b'(\\HasNoChildren) "." {4}', b'a\\"b')]),
+            [FolderInfo(name='a\\"b', delim='.', flags=('\\HasNoChildren',))]
+        )
 
 
 if __name__ == "__main__":
