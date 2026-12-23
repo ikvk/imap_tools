@@ -27,7 +27,6 @@ from .utils import (
     StrOrBytes,
     check_command_status,
     check_timeout_arg_support,
-    chunked,
     chunked_crop,
     clean_flags,
     clean_uids,
@@ -222,8 +221,15 @@ class BaseMailBox:
             check_command_status(fetch_result, MailboxFetchError)
             if not fetch_result[1] or fetch_result[1][0] is None:
                 return
-            for built_fetch_item in chunked((reversed if reverse else iter)(fetch_result[1]), 2):
-                yield built_fetch_item
+            # #283: an unsolicited FETCH update can appear as bare bytes between
+            # messages, so group by tuple instead of pairing items blindly
+            built_fetch_items = []
+            for fetch_item in fetch_result[1]:
+                if type(fetch_item) is tuple:
+                    built_fetch_items.append([fetch_item])
+                elif fetch_item == b')' and built_fetch_items:
+                    built_fetch_items[-1].append(fetch_item)
+            yield from (reversed(built_fetch_items) if reverse else built_fetch_items)
 
     def fetch(self,
               criteria: Criteria = 'ALL',
