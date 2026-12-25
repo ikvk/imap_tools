@@ -260,6 +260,31 @@ class FetchUidListTest(unittest.TestCase):
                     self.assertEqual(len(self.client.uid.call_args_list), 1)
                     self.assertEqual(self.client.uid.call_args.args[0], 'fetch')
 
+    def test_fetch_bulk_ignores_unsolicited_fetch_update(self):
+        # #283: an unsolicited FETCH update is a bare bytes item, not a message
+        def uid_response(command, *args):
+            status, data = self._uid_response(command, *args)
+            if command == 'fetch':
+                data = [b'5 (FLAGS (\\Seen))'] + data
+            return status, data
+
+        self.client.uid.side_effect = uid_response
+        for bulk in (True, 2):
+            with self.subTest(bulk=bulk):
+                messages = list(self.mailbox.fetch(bulk=bulk))
+                self.assertEqual([message.uid for message in messages], ['1', '2'])
+
+        def uid_response_ascending(command, *args):
+            # a server answers in folder order, not in uid_list order
+            status, data = self._uid_response(command, '1,2')
+            if command == 'fetch':
+                data = data[:2] + [b'5 (FLAGS (\\Seen))'] + data[2:]
+            return status, data
+
+        self.client.uid.side_effect = uid_response_ascending
+        messages = list(self.mailbox.fetch(bulk=True, reverse=True))
+        self.assertEqual([message.uid for message in messages], ['2', '1'])
+
     def test_invalid_empty_uid_string_does_not_search(self):
         with self.assertRaises(TypeError):
             list(self.mailbox.fetch(uid_list=''))
