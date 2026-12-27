@@ -162,7 +162,8 @@ class MailMessage:
         """Plain text of the mail message"""
         results = []
         for part in self.obj.walk():
-            if part.get_content_maintype() == 'multipart' or part.get_filename():
+            if (part.get_content_maintype() == 'multipart' or part.get_filename()
+                    or part.get_content_disposition() == 'attachment'):
                 continue
             if part.get_content_type() in ('text/plain', 'text/'):
                 results.append(decode_value(part.get_payload(decode=True), part.get_content_charset()))
@@ -173,7 +174,8 @@ class MailMessage:
         """HTML text of the mail message"""
         results = []
         for part in self.obj.walk():
-            if part.get_content_maintype() == 'multipart' or part.get_filename():
+            if (part.get_content_maintype() == 'multipart' or part.get_filename()
+                    or part.get_content_disposition() == 'attachment'):
                 continue
             if part.get_content_type() == 'text/html':
                 html = decode_value(part.get_payload(decode=True), part.get_content_charset())
@@ -203,8 +205,8 @@ class MailMessage:
         for part in self.obj.walk():
             if part.get_content_maintype() == 'multipart':  # multipart/* are containers
                 continue
-            if part.get('Content-ID') is None and part.get_filename() is None \
-                    and part.get_content_type() != 'message/rfc822':
+            if (part.get('Content-ID') is None and part.get_filename() is None
+                    and part.get_content_type() != 'message/rfc822' and part.get_content_disposition() != 'attachment'):
                 continue
             results.append(MailAttachment(part))
         return results
@@ -224,6 +226,7 @@ class MailAttachment:
         """
         Attachment filename
         nameless cases:
+            attachment without a filename parameter
             inline file (Content-Disposition = inline)
             forwarded message (Content-Type = message/rfc822)
         :return: filename

@@ -129,6 +129,7 @@ class MessageTest(MailboxTestCase):
             message = MailMessage.from_bytes(bytes_data)
             for msg_attr in test_msg_attr_set:
                 self.assertEqual(getattr(message, msg_attr), expected_data[msg_attr])
+            self.assertEqual(len(message.attachments), len(expected_data['attachments']))
             for att_i, att in enumerate(message.attachments):
                 for att_attr in test_att_attr_set:
                     self.assertEqual(getattr(att, att_attr), expected_data['attachments'][att_i][att_attr])
