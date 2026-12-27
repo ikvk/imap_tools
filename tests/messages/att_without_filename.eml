@@ -1,0 +1,23 @@
+From: orders@example.com
+To: warehouse@example.com
+Date: Mon, 06 Jan 2025 08:00:00 +0000
+Subject: Stock report
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="report"
+
+--report
+Content-Type: text/plain
+Content-Disposition: inline
+
+See attached.
+--report
+Content-Type: text/plain
+Content-Disposition: attachment
+
+SKU-1,12
+--report
+Content-Type: text/html
+Content-Disposition: Attachment
+
+<p>SKU-1,12</p>
+--report--
