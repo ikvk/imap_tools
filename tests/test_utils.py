@@ -156,6 +156,20 @@ class UtilsTest(unittest.TestCase):
             parse_email_addresses('=?utf-8?Q?ATO.RU?= <subscriptions@ato.ru>'),
             (EmailAddress('ATO.RU', 'subscriptions@ato.ru'),)
         )
+        # tab is valid folding whitespace: it separates words, like space
+        self.assertEqual(
+            parse_email_addresses('John\r\n\tDoe <john@ya.ru>,\r\n\t"Lee,\r\n\tAnn" <ann@ya.ru>'),
+            (EmailAddress('John Doe', 'john@ya.ru'),
+             EmailAddress('Lee, Ann', 'ann@ya.ru'))
+        )
+        self.assertEqual(
+            parse_email_addresses('=?UTF-8?B?0J7Qu9C1?=\r\n\tSmith <name@company.ru>'),
+            (EmailAddress('Оле Smith', 'name@company.ru'),)
+        )
+        self.assertEqual(
+            parse_email_addresses('=?UTF-8?B?0J7Qu9C1?=\r\n\t=?UTF-8?B?0J7Qu9C1?= <name@company.ru>'),
+            (EmailAddress('ОлеОле', 'name@company.ru'),)
+        )
 
     def test_replace_html_ct_charset(self):
         target = 'charset=utf-8'

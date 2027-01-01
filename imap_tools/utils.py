@@ -95,7 +95,8 @@ def parse_email_addresses(raw_header: Union[str, Header]) -> Tuple[EmailAddress,
     result = []
     if type(raw_header) is Header:
         raw_header = decode_value(*decode_header(raw_header)[0])
-    for raw_name, email in getaddresses([remove_non_printable(raw_header)]):
+    # tab is a word separator in folded headers, not a char to drop
+    for raw_name, email in getaddresses([remove_non_printable(raw_header.replace('\t', ' '))]):
         name = ''.join(decode_value(*part) for part in decode_header(raw_name)).strip()
         email = email.strip()
         if not (name or email):
